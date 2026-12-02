@@ -6,10 +6,7 @@
       "type": "process",
       "command": "python3",
       "args": ["start.py"],
-      "windows": {
-        "command": "cmd.exe",
-        "args": ["/d", "/c", "START_WINDOWS.cmd"]
-      },
+      "windows": { "command": "python" },
       "options": { "cwd": "${workspaceFolder}" },
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": [],
@@ -21,10 +18,7 @@
       "type": "process",
       "command": "python3",
       "args": ["start.py", "--dev"],
-      "windows": {
-        "command": "cmd.exe",
-        "args": ["/d", "/c", "START_WINDOWS.cmd", "--dev"]
-      },
+      "windows": { "command": "python" },
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "focus": true },
