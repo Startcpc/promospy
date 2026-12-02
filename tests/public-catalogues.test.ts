@@ -141,7 +141,12 @@ test('a challenge is not retried on refresh and independent sources still return
   assert.ok(validReport(second));
 });
 test('an official login wall falls through to public catalogues without being parsed as empty',async()=>{
-  const report=await searchMerchant(company,AbortSignal.timeout(3000),async target=>target.startsWith('https://vkusvill.ru')?'<h1>Войдите, чтобы увидеть промокоды</h1>':target===url?table(row()):'<rss/>');
+  const futureDate = new Date(Date.now() + 7 * 86400_000).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' });
+  const publicPage = table(row('TABLE20', 'Скидка 20% на заказ от 1500 рублей', futureDate));
+  const report = await searchMerchant(company, AbortSignal.timeout(3000), async target => {
+    if (target.startsWith('https://vkusvill.ru')) return '<h1>Войдите, чтобы увидеть промокоды</h1>';
+    return target === url ? publicPage : '<rss/>';
+  });
   assert.ok(report.codes.length);assert.equal(report.codes[0].status,'found');assert.equal(report.officialPagesRead,0);
   assert.ok(!report.parsedUrls?.some(page=>page.startsWith('https://vkusvill.ru')));assert.ok(report.pagesSkipped!>0);
 });
