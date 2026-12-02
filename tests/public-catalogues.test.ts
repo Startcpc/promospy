@@ -13,7 +13,6 @@ import { validPromo, validReport } from '../src/lib/promo-validation';
 const company=companies.find(item=>item.id===54)!;
 const url='https://promocodex.ru/promocodes/vkusvill/';
 const now=Date.parse('2026-11-08T12:00:00Z');
-// All values below are synthetic. These documents never enter the runtime cache.
 const table=(rows:string,headers='<th>Промокод</th><th>Условия</th><th>Действует до</th>')=>'<h1>Промокоды ВкусВилл</h1><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table>';
 const row=(code='TABLE20',terms='Скидка 20% на заказ от 1500 рублей',date='30.11.2026')=>`<tr><td>${code}</td><td>${terms}</td><td>${date}</td></tr>`;
 test('catalogue has five independent domains and a concrete public URL for each',()=>{
@@ -156,8 +155,6 @@ test('a proven previous public URL is scheduled before new catalogue candidates'
   assert.ok(seen.indexOf(previous)<seen.indexOf('https://promokod.pikabu.ru/shops/vkusvill'));
 });
 
-// Reproduced from an actual HTTP response, reduced to the card structure.
-// Coupon values in this fixture are synthetic and never loaded by the app.
 const getcashbackUrl='https://getcashback.ru/promocodes/vkusvill/';
 const getcashbackHtml=readFileSync(new URL('./fixtures/getcashback-public.html',import.meta.url),'utf8');
 test('GetCashback full public codes retain card-specific terms and Moscow deadlines',()=>{
@@ -196,7 +193,6 @@ test('GetCashback popular coupons cannot leak other merchants with the same card
   }
 });
 
-// Reduced observed Promokod.com structure; coupon values are synthetic.
 const promokodPage=(code='FULLCODE20',owner='ВкусВилл')=>`<h1>Промокоды ВкусВилл</h1><div class="pk-store-tile"><div class="coupon-wrap" data-code="${code}" data-store-name="${owner}" data-title="Сэкономьте 300 рублей при заказе от 1500 рублей!">
 <div class="coupon"><h3 class="coupon-title">Сэкономьте 300 рублей при заказе от 1500 рублей!</h3><div class="coupon-meta">Проверено · Применен 167 раз · Подробнее</div><div class="valid"><span class="v-full">Действует до 30 ноября 2026</span><span class="v-short">До 30 ноября 2026</span></div><span class="used-mobile">Применен 167 раз</span><a class="code-btn">Открыть промокод <span class="peek-real">E20</span></a></div>
 <div class="coupon-detail"><p>Скидка 300 рублей на первый онлайн-заказ от 1500 рублей.</p><div class="detail-act-title">Активность</div><ul class="detail-act"><li>Гость воспользовался этим промокодом 3 часа назад</li></ul></div></div></div>`;

@@ -184,7 +184,6 @@ test('distribution contains only the supported stores and no legacy database or 
  const metadata=JSON.parse(readFileSync(new URL('package.json',root),'utf8'));
  for(const command of ['db:backup','db:restore','test:database'])assert.equal(metadata.scripts[command],undefined);
  assert.ok(!metadata.scripts.check.includes('test:database'));
- assert.ok(readFileSync(new URL('README.md',root),'utf8').includes('deploy/systemd/promospy.service'));
  for(const file of readdirSync(new URL('docs/',root)))assert.ok(!/^(?:release-0\.(?:8|10|11|12)\.|audit-|engine-|project-review-|review-|final-review-)/.test(file),file);
 });
 

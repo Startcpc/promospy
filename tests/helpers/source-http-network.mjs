@@ -1,4 +1,3 @@
-// Synthetic HTTP regression scenario only. Never imported by the application.
 import { appendFileSync } from 'node:fs';
 import { fixtureDns } from './fixture-dns.mjs';
 const original=globalThis.fetch;

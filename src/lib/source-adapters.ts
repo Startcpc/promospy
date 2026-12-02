@@ -47,7 +47,6 @@ export function sourceParser(company:Company,url:string,html:string): OfficialPa
   }
   return promotionParsers.find(parser=>parser.companyId===company.id&&parser.hosts.includes(sourceHost(url))&&parser.recognizes(html));
 }
-/** Only publicly listed source URLs are seeded here. */
 export const publicSources:SourceAdapter={
   id:'public-promotions',
   officialUrls(company){

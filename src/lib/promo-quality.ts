@@ -5,8 +5,6 @@ const compact=(text:string)=>text.toLocaleLowerCase('ru').replace(/ё/g,'е').re
 export function explicitCode(text:string){
   const match=text.match(/(?:(?:промокод|код купона|код скидки|promo\s*code|coupon\s*code)\s*[:：]|(?:используйте|введите|примените|use|enter)\s+(?:промокод|код|code)\s*[:：]?)\s*["'«]?([\p{L}\p{N}][^\s"'«»<>]*)/iu);
   if(!match)return;
-  // Consume the entire token before validating. A regex limited to letters
-  // would turn ABC***, ABC… or ABC/123 into a fictional complete code ABC.
   const raw=match[1],tail=text.slice(match.index!+match[0].length);
   if(/[*•●…]|\.{2,}/u.test(raw)||/^\s*(?:[*•●…]|\.{2,}|\[(?:скрыт|masked|hidden))/iu.test(tail))return;
   const code=raw.replace(/[.,;:!?)]+$/u,'');
@@ -17,7 +15,6 @@ export function validCouponToken(value:string){
 }
 
 export function validMerchantCouponToken(value: string, companyId: number) {
-  // Fox Pizza publishes single-letter codes in its public promotion cards.
   return validCouponToken(value) || (companyId === FOX_ID && /^[A-Z]$/.test(value));
 }
 export function foreignMerchantHeading(heading:string,companyId:number){
@@ -36,8 +33,6 @@ export function promoAudience(code:Pick<PromoCode,'description'|'conditions'>){
 }
 export const restrictionList=(values:string[]|undefined)=>[...new Set((values??[]).map(value=>value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ').trim()).filter(Boolean))].sort();
 export function offerConflict(a:PromoCode,b:PromoCode){
-  // Public catalogues retain old campaigns after a merchant reuses a code.
-  // An archived copy must never donate its old deadline to a current offer.
   const ended=(code:PromoCode)=>code.status==='expired'||code.expiresAt!==undefined&&code.expiresAt<=Date.now();
   if(ended(a)!==ended(b))return true;
   for(const key of ['minOrder','startsAt','expiresAt','maxDiscount','channel'] as const)if(a[key]!==undefined&&b[key]!==undefined&&a[key]!==b[key])return true;

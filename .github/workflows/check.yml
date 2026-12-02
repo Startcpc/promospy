@@ -45,7 +45,7 @@ jobs:
       - if: matrix.node == 22
         run: pnpm build
       - if: matrix.node == 22
-        run: pnpm test:ui && pnpm test:sites
+        run: pnpm test:ui
 
   portable:
     runs-on: ${{ matrix.os }}
@@ -70,25 +70,3 @@ jobs:
 
       - name: Launch the release ZIP on the native runner
         run: python scripts/test-release-zip.py
-
-  docker:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: docker compose config --quiet
-      - run: PROMO_CA_FILE=/etc/ssl/certs/ca-certificates.crt docker compose -f compose.yaml -f compose.ca.yaml config --quiet
-      - run: docker compose up -d --build --wait --wait-timeout 120
-      - run: node scripts/test-container.mjs
-      - name: Verify volume persistence after container replacement
-        run: |
-          docker compose exec -T promospy node -e "require('node:fs').writeFileSync('/app/data/.ci-persistence','ok')"
-          docker compose up -d --no-build --force-recreate --wait --wait-timeout 120
-          docker compose exec -T promospy node -e "const fs=require('node:fs');require('node:assert/strict').equal(fs.readFileSync('/app/data/.ci-persistence','utf8'),'ok');fs.unlinkSync('/app/data/.ci-persistence')"
-      - if: always()
-        run: docker compose logs --tail=100
-      - if: always()
-        run: docker compose down

@@ -4,7 +4,6 @@ const months = "января|февраля|марта|апреля|мая|ию�
 const englishMonths = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
 const fullDate = `(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.\\d{4}|\\d{1,2}\\s+(?:${months})\\s+\\d{4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${englishMonths})\\s+\\d{4}|(?:${englishMonths})\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})`;
 
-/** Dates must be explicit. A year shared by both ends of a range is source data, not a guess. */
 export function extractOfficialDates(terms: string): { startsAt?: number; expiresAt?: number } {
   let normalized = terms.replace(/\u00a0|\u202f/g, " ");
   normalized = normalized.replace(/с\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*[-–—]\s*(\d{1,2}\.\d{1,2}\.\d{4})(?!\d)/gi,
@@ -32,7 +31,6 @@ export function extractOfficialDates(terms: string): { startsAt?: number; expire
   };
   const startsAt = read("с|c|from|starts?(?:\\s+on)?|valid\\s+from", false);
   const expiresAt = read("до|по|until|through|expires?(?:\\s+on)?|valid\\s+(?:until|through)", true);
-  // Do not silently turn a visible but unsupported deadline into an unlimited offer.
   for (const match of normalized.matchAll(/(?:^|[\s(,;:])(?:до|по|с)\s+(\d{1,2}(?:[.]|\s+[а-яё]))/gi)) {
     const tail = normalized.slice(match.index! + match[0].indexOf(match[1]));
     if (/^\d{1,2}\.\d{1,2}|^\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i.test(tail)

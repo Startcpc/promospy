@@ -54,8 +54,6 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
       setOffline(navigator.onLine === false);
       if(force)pendingForce=true;
       if(!canRequestFromPage())return;
-      // An edge worker may cold-start at any time. Keep the visible search in
-      // this tab and request a fresh reading when its next scan is due.
       if(hosted && method === "GET" && hostedNext) {
         const remaining=hostedNext-performance.now();
         if(remaining>0) { timer=setTimeout(()=>{void sync("POST");},remaining);return; }
@@ -97,7 +95,6 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
     const stopWatching = watchPageActivity(()=>{setNow(Date.now());void sync(pendingForce?"POST":"GET",pendingForce);},()=>{
       setOffline(navigator.onLine===false);clearTimeout(timer);sequence++;activeRequest?.abort();activeRequest?.dispose();activeRequest=undefined;setRefreshing(false);
     });
-    // Opening, prefetching and resuming the page cannot start the first search.
     return () => { stopWatching();controller.abort(); clearTimeout(timer); requestRef.current = null; };
   }, [company, id, hosted]);
   const refresh = () => { void requestRef.current?.(true); };

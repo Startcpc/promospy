@@ -1,4 +1,3 @@
-/** Public merchant URLs from the catalogues’ published sitemaps, checked 2026-11-20. */
 export type PublicCatalogue = { name: string; domain: string; pages: Record<number, string[]> };
 export const PUBLIC_CATALOGUES: PublicCatalogue[] = [
   {name:'Пикабу',domain:'promokod.pikabu.ru',pages:{54:['https://promokod.pikabu.ru/shops/vkusvill'],
@@ -44,7 +43,6 @@ export function catalogueDomains(companyId: number) {
 export function catalogueUrls(companyId: number) {
   return PUBLIC_CATALOGUES.flatMap(source => source.pages[companyId] ?? []);
 }
-/** Disabled sources stay out of both direct reading and index discovery. */
 export const EXCLUDED_CATALOGUES = [
   {domain:'promokodus.com',reason:'Проверка браузера'},
   {domain:'okodo.ru',reason:'Страница ВкусВилл возвращает HTTP 404'},

@@ -4,8 +4,6 @@ import { catalogueUrls } from './source-catalog';
 import { matchesMerchant } from './source-extraction';
 import { validCouponToken } from './promo-quality';
 
-/** Promokod.com's current template identifies the shop at page level. Only direct
- * rows in the named shop's primary list carry that ownership. */
 export function normalizePromokodList($: CheerioAPI, url: string, companyId: number) {
   const rows = $('.coupon-wrap[data-code]:not([data-store-name])');
   if (!rows.length) return;
@@ -27,7 +25,6 @@ export function normalizePromokodList($: CheerioAPI, url: string, companyId: num
     }
     row.attr('data-store-name', company.name);
     row.attr('data-title', title.text().trim());
-    // The shared parser validates this date and preserves both title and full conditions.
     row.attr('data-expires-at', expiry.text().trim().replace(/^Действует до\s+/i, ''));
   });
 }

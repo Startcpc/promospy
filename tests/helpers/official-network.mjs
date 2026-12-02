@@ -1,4 +1,3 @@
-// Isolated test process only. Frozen responses, not a claim of live Internet access.
 import { readFileSync, appendFileSync } from 'node:fs';
 import { fixtureDns } from './fixture-dns.mjs';
 const fixtures = new Map([

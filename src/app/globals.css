@@ -90,7 +90,6 @@ input[type="checkbox"] { accent-color:#24613d; width:18px; height:18px; }
   .button:hover .button-arrow { transform:none; }
 }
 
-/* The food catalogue shares its type and navigation with merchant results. */
 :root { --background:#fbfaf7; --foreground:#282722; --forest:#262721; --lime:#ffc189; --muted-foreground:#64635e; --border:#e2dfd6; }
 .site-header { background:#fbfaf7f5; border-color:var(--border); }
 .brand-mark { border-radius:13px; background:#fd793f; color:#262721; }
@@ -131,7 +130,6 @@ input[type="checkbox"] { accent-color:#24613d; width:18px; height:18px; }
 @media(max-width:900px) { .shop-grid {grid-template-columns:repeat(2,minmax(0,1fr));} .cover-copy {padding:32px;} }
 @media(max-width:680px) { .catalog-main {padding:18px 16px 46px;} .food-cover {grid-template-columns:1fr; border-radius:22px;} .cover-copy {padding:30px 24px;} .cover-copy h1 {font-size:clamp(3.2rem,11.5vw,4.8rem);} .cover-kicker {margin-bottom:13px;} .cover-description {margin:15px 0;} .cover-photos {min-height:0;height:clamp(170px,48vw,260px);} .cover-burger {object-position:50% 52%;} .citrus-frame {width:25%;left:2%;bottom:-19%;} .catalog-toolbar {align-items:stretch;flex-direction:column;} .catalog-input input {width:100%;} .store-catalog {margin-top:32px;} .shop-grid {grid-template-columns:1fr;} .shop-tile {padding:13px 16px;} .catalog-tabs {gap:5px;} .catalog-tabs button {padding:7px 11px;} }
 
-/* Ink, apricot and brick repeat from the cover through the catalog and scan. */
 :root { --foreground:#26231f; --forest:#302421; --ring:#a6482a; }
 .brand-mark { border-radius:12px 12px 12px 4px; background:#ff9e62; }
 .food-cover { background:#352824; color:#fff8ed; grid-template-columns:1fr 1.04fr; }

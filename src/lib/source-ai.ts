@@ -24,7 +24,7 @@ export async function enrichWithLocalModel(offer:PromoCode,signal:AbortSignal,co
   const bounded=AbortSignal.any([signal,AbortSignal.timeout(4000)]),dispatcher=new Agent({connect:{timeout:2000}});
   try{
     const response=await(config.transport??globalThis.fetch)(endpoint,{
-      method:'POST',signal:bounded,dispatcher,headers:{'content-type':'application/json'},body:JSON.stringify({
+      method:'POST',redirect:'error',signal:bounded,dispatcher,headers:{'content-type':'application/json'},body:JSON.stringify({
         model,stream:false,keep_alive:'1m',options:{temperature:0,num_predict:500,num_ctx:4096},
         format:{type:'object',additionalProperties:false,required:['code','conditions'],properties:{code:{type:'string'},description:{type:'string'},conditions:{type:'array',items:{type:'string'},maxItems:8}}},
         messages:[

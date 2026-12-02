@@ -1,4 +1,3 @@
-// Deterministic checks of the store catalogue and offer text.
 import assert from 'node:assert/strict';
 import { ALLO_ID, companies, EDO_ID, FOX_ID, METRO_ID } from '../src/lib/companies';
 import { matchesPromoQuery, getCompanyById, type PromoCode } from '../src/lib/promocodes';

@@ -69,7 +69,6 @@ export function makeLogEntry(text: string, type: ScanLogEntry["type"]): ScanLogE
   return { time: Date.now(), text, type };
 }
 export function getCompanyById(id: number) { return companies.find((company) => company.id === id); }
-// Codes can be case sensitive. Preserve their case and normalize Unicode only.
 export function codeKey(code: string) { return code.trim().normalize("NFC"); }
 export function effectiveStatus(code: Pick<PromoCode, "status" | "expiresAt" | "validUntil">, now = Date.now()): PromoStatus {
   if (code.expiresAt !== undefined && code.expiresAt <= now) return "expired";

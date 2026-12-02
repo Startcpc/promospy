@@ -11,7 +11,6 @@ const root = fileURLToPath(new URL('../',import.meta.url));
 const prefix = 'promospy-search-';
 const filename = () => `${prefix}${new Date().toISOString().replaceAll(':','-')}-${randomUUID()}.json`;
 const missing = error => error?.code === 'ENOENT';
-// Read bounded historical backups without maintaining a catalogue of old shops.
 const MAX_BACKUP_ENTRIES = 16;
 
 async function readBounded(filename, limit) {
@@ -37,7 +36,6 @@ export async function backupSearchCache(directory, backups, keep = 7) {
     await rename(temporary,destination);
   } finally {await rm(temporary,{force:true});}
   const copies = await Promise.all((await readdir(backups)).filter(name=>/^promospy-search-\d{4}-\d{2}-\d{2}T[\d.-]+Z-[a-f\d-]{36}\.json$/.test(name)).map(async name=>({name,info:await lstat(path.join(backups,name))})));
-  // Rotate a snapshot only when the new one covers all of its merchants.
   const activeCopies = [];
   for(const copy of copies){
     if(!copy.info.isFile()||path.join(backups,copy.name)===destination)continue;
@@ -48,7 +46,7 @@ export async function backupSearchCache(directory, backups, keep = 7) {
         const parsed=parseSearchCache(JSON.stringify(entry),entry.companyId);
         return parsed && parsed.report.codes.length===entry.report.codes.length;
       }))activeCopies.push(copy);
-    }catch{ /* An unreadable or legacy backup is never discarded by rotation. */ }
+    }catch{}
   }
   const expired = activeCopies.sort((a,b)=>b.info.mtimeMs-a.info.mtimeMs||b.name.localeCompare(a.name)).slice(keep-1);
   for (const item of expired) await rm(path.join(backups,item.name));

@@ -6,7 +6,6 @@ import { sourceIdentity } from './promo-validation';
 function identity(code:PromoCode){
   return JSON.stringify([code.discount,code.minOrder??null,code.startsAt??null,code.expiresAt??null,code.maxDiscount??null,code.channel??null,promoAudience(code)??null,code.appOnly??null,restrictionList(code.regions),restrictionList(code.categories)]);
 }
-/** Keep contradictory campaigns separate; a shared string is not shared conditions. */
 export function mergeOffers(codes:PromoCode[]):PromoCode[]{
   const groups=new Map<string,PromoCode[]>();
   for(const item of codes){

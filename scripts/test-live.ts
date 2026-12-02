@@ -1,4 +1,3 @@
-// Actual HTTP search. No fixtures, seeded codes or test network adapters.
 import { searchMerchant } from '../src/lib/web-search';
 import { effectiveStatus, getCompanyById } from '../src/lib/promocodes';
 import { closeSourceDispatchers } from '../src/lib/fetch-policy';

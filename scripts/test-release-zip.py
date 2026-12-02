@@ -1,4 +1,3 @@
-"""Smoke-test the actual shareable archive via its public launcher on the runner OS."""
 import json
 import os
 from pathlib import Path
@@ -28,7 +27,7 @@ def verify():
             port = sock.getsockname()[1]
         with (Path(temp) / "launcher.log").open("w+", encoding="utf-8") as log:
             server = subprocess.Popen(
-                [sys.executable, "-u", "start.py", "--no-browser", "--port", str(port)],
+                [sys.executable, "-u", "-m", "start", "--no-browser", "--port", str(port)],
                 cwd=project, stdout=log, stderr=subprocess.STDOUT,
                 start_new_session=os.name != "nt",
             )

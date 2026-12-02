@@ -40,7 +40,6 @@ function recordMerchant(record: RecordValue): string | undefined {
   const identities=new Set(names.map(merchantIdentity));
   return identities.size>1?'Несогласованный магазин':names[0];
 }
-/** Preserve every word within the existing storage bounds, including late dates. */
 function conditionBlocks(texts: string[]): string[] | undefined {
   const result: string[]=[];
   for(let text of texts){
@@ -60,8 +59,6 @@ function maximumDiscount(record:RecordValue,terms:string){
   if(explicit!==undefined)return parseMoney(explicit);
   const pattern=/(?:максимальн[а-яё]*\s+(?:сумм[а-яё]*\s+)?скидк[а-яё]*|максимум)\s*[:−–—-]?\s*(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(?:₽|руб)/gi;
   const limits=[...new Set([...terms.matchAll(pattern)].map(match=>parseMoney(match[1])).filter((value):value is number=>value!==undefined))];
-  // Different limits can be scoped to different services in the same offer.
-  // Keep that prose intact instead of choosing a misleading universal number.
   return limits.length===1?limits[0]:undefined;
 }
 function minimumOrder(record: RecordValue, terms: string) {
@@ -69,7 +66,6 @@ function minimumOrder(record: RecordValue, terms: string) {
   if (explicit !== undefined) return parseMoney(explicit);
   const pattern = /(?:заказ[а-яё]*|покупк[а-яё]*|сумм[а-яё]*)(?:\s+(?:онлайн|на\s+сайте|в\s+приложении|во?\s+ВкусВилле))?(?:\s+на\s+сумму)?\s*(?:от|не\s+менее)\s*(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)/gi;
   const amounts = [...new Set([...terms.matchAll(pattern)].map(match => parseMoney(match[1])).filter(value => value !== undefined))];
-  // Different services can have different thresholds. Keep their prose instead of choosing one.
   return amounts.length === 1 ? amounts[0] : undefined;
 }
 function recordToPromo(record: RecordValue, companyId: number, sourceUrl: string, now: number, requireMerchant = false, diagnostics?:ParseDiagnostics): PromoCode | undefined {
@@ -147,7 +143,6 @@ function recordToPromo(record: RecordValue, companyId: number, sourceUrl: string
     found: now, conditions, minOrder: minimum, startsAt, expiresAt,
   };
 }
-/** Parse complete objects, never a character window containing adjacent offers. */
 export function parsePromoCodesFromHtml(html: string, sourceUrl: string, companyId = 0, now = Date.now(), options: {requireMerchant?:boolean;diagnostics?:ParseDiagnostics} = {}): PromoCode[] {
   const $ = load(html);
   $('template,[hidden],[aria-hidden="true"],[style*="display:none"],[style*="display: none"]').remove();
@@ -165,9 +160,7 @@ export function parsePromoCodesFromHtml(html: string, sourceUrl: string, company
     Object.entries(record).filter(([key])=>!/(?:related|recommend|similar|other_?(?:shops|stores|merchants))/i.test(key)&&!/^(?:session|auth|account|userProfile|personalData|csrf|accessToken|credentials|cart|basket)$/i.test(key)).forEach(([,item]) => visit(item, depth + 1, merchant));
   };
   const parseJson = (text: string) => {
-    try { visit(JSON.parse(text)); return; } catch { /* JS assignments need balanced object slices. */ }
-    // Parse the outer valid JSON object first. Extracting inner objects first
-    // drops the merchant owner and can bypass excluded session/account branches.
+    try { visit(JSON.parse(text)); return; } catch {}
     type Slice={start:number;end:number;children:Slice[]};
     const roots:Slice[]=[],stack:Slice[]=[];
     let quoted = false, escaped = false;
@@ -191,7 +184,6 @@ export function parsePromoCodesFromHtml(html: string, sourceUrl: string, company
   const scripts = $("script");
   if (scripts.length) scripts.each((_, element) => { parseJson($(element).html() ?? ""); });
   else parseJson(html);
-  // Explicit attributes only: do not guess codes from arbitrary uppercase text.
   $("[data-promocode], [data-promo-code], [data-coupon-code]").each((_, element) => {
     if (records.length >= MAX_RECORDS) return;
     const el = $(element);

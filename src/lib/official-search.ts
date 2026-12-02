@@ -63,7 +63,6 @@ function parseMetro(html: string, now: number): PromoCode[] {
 }
 
 function parseEdo(html: string, now: number): PromoCode[] {
-  // Read the data embedded in the public page that renders the promotion cards.
   const $ = load(html);
   const payload = $('script#vike_pageContext[type="application/json"]').text();
   const page = JSON.parse(payload) as {urlPathname?: string; initialStoreState?: {promo?: {all?: unknown}}};
@@ -177,7 +176,6 @@ function parseAllo(html: string, url: string, now: number): PromoCode[] {
   return [offer];
 }
 
-/** Structure-specific parsers: never associate codes with terms from a neighbouring card. */
 export function parsePublicOfficial(companyId: number, html: string, now = Date.now(), url = PUBLIC_OFFICIAL_URLS[companyId]): PromoCode[] {
   if (companyId === METRO_ID) return mergePromoCodes(parseMetro(html, now));
   if (companyId === EDO_ID) return mergePromoCodes(parseEdo(html, now));
