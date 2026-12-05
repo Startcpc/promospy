@@ -1,6 +1,6 @@
 import { ALLO_ID, EDO_ID, FOX_ID, METRO_ID, type Company } from './companies';
 import { PUBLIC_OFFICIAL_URLS, alloPromotionUrls, hasPublicOfficialMarkup, isAlloPromotionDetail, parsePublicOfficial } from './official-search';
-import { sourceHost } from './source-host';
+import { sourceHost } from './fetch-policy';
 import type { PromoCode } from './promocodes';
 import { catalogueUrls } from './source-catalog';
 import { sourceIdentity } from './promo-validation';
@@ -47,11 +47,11 @@ export function sourceParser(company:Company,url:string,html:string): OfficialPa
   }
   return promotionParsers.find(parser=>parser.companyId===company.id&&parser.hosts.includes(sourceHost(url))&&parser.recognizes(html));
 }
+/** Only observed public merchant URLs; never add coupon values. */
 export const publicSources:SourceAdapter={
   id:'public-promotions',
   officialUrls(company){
     const primary=PUBLIC_OFFICIAL_URLS[company.id];
-    if (!primary) return [];
     if (hasFixedOfficialSource(company.id)) return [primary];
     return [...new Set([primary,company.website].filter((url):url is string=>!!url))];
   },

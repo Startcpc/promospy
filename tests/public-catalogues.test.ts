@@ -13,6 +13,7 @@ import { validPromo, validReport } from '../src/lib/promo-validation';
 const company=companies.find(item=>item.id===54)!;
 const url='https://promocodex.ru/promocodes/vkusvill/';
 const now=Date.parse('2026-11-08T12:00:00Z');
+// All values below are synthetic. These documents never enter the runtime cache.
 const table=(rows:string,headers='<th>Промокод</th><th>Условия</th><th>Действует до</th>')=>'<h1>Промокоды ВкусВилл</h1><table><thead><tr>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table>';
 const row=(code='TABLE20',terms='Скидка 20% на заказ от 1500 рублей',date='30.11.2026')=>`<tr><td>${code}</td><td>${terms}</td><td>${date}</td></tr>`;
 test('catalogue has five independent domains and a concrete public URL for each',()=>{
@@ -23,11 +24,11 @@ test('closed sources and paid voucher shops cannot re-enter through discovery',(
   for(const domain of [...EXCLUDED_CATALOGUES.map(source=>source.domain),'biglion.ru','gilmon.ru','dtf.ru','vc.ru'])assert.ok(!SEARCH_DOMAINS.includes(domain));
 });
 test('supported stores have isolated source lists',()=>{
-  assert.deepEqual(companies.map(company=>company.id),[54,401,402,403,404,405,201,METRO_ID,EDO_ID,FOX_ID,ALLO_ID]);
+  assert.deepEqual(companies.map(company=>company.id),[54,201,METRO_ID,EDO_ID,FOX_ID,ALLO_ID]);
   assert.equal(catalogueUrls(54).length,5);
-  assert.deepEqual(catalogueDomains(201),['promokod.pikabu.ru','getcashback.ru']);
-  for(const id of [5,208,EDO_ID,FOX_ID,ALLO_ID,999])assert.deepEqual(catalogueUrls(id),[]);
-  for(const id of [401,402,403,404,405])assert.ok(catalogueDomains(id).length >= 2);
+  assert.deepEqual(catalogueDomains(201),[]);
+  for(const id of [5,201,208,METRO_ID,EDO_ID,FOX_ID,ALLO_ID,999])assert.deepEqual(catalogueUrls(id),[]);
+  for(const source of PUBLIC_CATALOGUES)assert.deepEqual(Object.keys(source.pages),['54']);
 });
 test('Magnit official card retains code, threshold, discount and service conditions',()=>{
   const html=readFileSync(new URL('./fixtures/magnit-official.html',import.meta.url),'utf8');
@@ -54,9 +55,8 @@ test('Magnit search reads its official source without VkusVill catalogue request
   assert.deepEqual(report.codes.map(code=>code.code),['ДОСТАВКА25']);
   assert.equal(report.codes[0].status,'official');
   assert.equal(report.codes[0].minOrder,1000);
-  assert.ok(catalogueUrls(201).every(url=>visited.includes(url)));
-  assert.ok(catalogueUrls(54).every(url=>!visited.includes(url)));
-  assert.equal(report.targetSites,3);
+  assert.ok(visited.every(url=>new URL(url).hostname==='promo.magnit.ru'));
+  assert.equal(report.targetSites,1);
 });
 test('table code retains its conditions, source, expiry and unverified status',()=>{
   const [code]=parseMerchantPage(table(row()),url,company,now);
@@ -140,12 +140,7 @@ test('a challenge is not retried on refresh and independent sources still return
   assert.ok(validReport(second));
 });
 test('an official login wall falls through to public catalogues without being parsed as empty',async()=>{
-  const futureDate = new Date(Date.now() + 7 * 86400_000).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' });
-  const publicPage = table(row('TABLE20', 'Скидка 20% на заказ от 1500 рублей', futureDate));
-  const report = await searchMerchant(company, AbortSignal.timeout(3000), async target => {
-    if (target.startsWith('https://vkusvill.ru')) return '<h1>Войдите, чтобы увидеть промокоды</h1>';
-    return target === url ? publicPage : '<rss/>';
-  });
+  const report=await searchMerchant(company,AbortSignal.timeout(3000),async target=>target.startsWith('https://vkusvill.ru')?'<h1>Войдите, чтобы увидеть промокоды</h1>':target===url?table(row()):'<rss/>');
   assert.ok(report.codes.length);assert.equal(report.codes[0].status,'found');assert.equal(report.officialPagesRead,0);
   assert.ok(!report.parsedUrls?.some(page=>page.startsWith('https://vkusvill.ru')));assert.ok(report.pagesSkipped!>0);
 });
@@ -155,6 +150,8 @@ test('a proven previous public URL is scheduled before new catalogue candidates'
   assert.ok(seen.indexOf(previous)<seen.indexOf('https://promokod.pikabu.ru/shops/vkusvill'));
 });
 
+// Reproduced from an actual HTTP response, reduced to the card structure.
+// Coupon values in this fixture are synthetic and never loaded by the app.
 const getcashbackUrl='https://getcashback.ru/promocodes/vkusvill/';
 const getcashbackHtml=readFileSync(new URL('./fixtures/getcashback-public.html',import.meta.url),'utf8');
 test('GetCashback full public codes retain card-specific terms and Moscow deadlines',()=>{
@@ -193,6 +190,7 @@ test('GetCashback popular coupons cannot leak other merchants with the same card
   }
 });
 
+// Reduced observed Promokod.com structure; coupon values are synthetic.
 const promokodPage=(code='FULLCODE20',owner='ВкусВилл')=>`<h1>Промокоды ВкусВилл</h1><div class="pk-store-tile"><div class="coupon-wrap" data-code="${code}" data-store-name="${owner}" data-title="Сэкономьте 300 рублей при заказе от 1500 рублей!">
 <div class="coupon"><h3 class="coupon-title">Сэкономьте 300 рублей при заказе от 1500 рублей!</h3><div class="coupon-meta">Проверено · Применен 167 раз · Подробнее</div><div class="valid"><span class="v-full">Действует до 30 ноября 2026</span><span class="v-short">До 30 ноября 2026</span></div><span class="used-mobile">Применен 167 раз</span><a class="code-btn">Открыть промокод <span class="peek-real">E20</span></a></div>
 <div class="coupon-detail"><p>Скидка 300 рублей на первый онлайн-заказ от 1500 рублей.</p><div class="detail-act-title">Активность</div><ul class="detail-act"><li>Гость воспользовался этим промокодом 3 часа назад</li></ul></div></div></div>`;
@@ -206,19 +204,4 @@ test('Promokod.com public wrappers retain real terms without inheriting checkout
 });
 test('Promokod.com masks and explicit foreign owners cannot enter the merchant result',()=>{
  for(const html of [promokodPage('ABC***'),promokodPage('FOREIGN20','Ozon')])assert.deepEqual(parseMerchantPage(html,'https://promokod.com/coupon-store/vkusvill-ru',company,now),[]);
-});
-
-test('the GetCashback activity widget is never a coupon publication',()=>{
-  const html='<h1>Промокоды Вкусно и точка</h1><div class="user-activity__live"><article><h3>Последние проверки</h3><p>Промокод: LOGONLY</p></article></div>';
-  assert.deepEqual(parseMerchantPage(html,catalogueUrls(402).find(url=>url.includes('getcashback'))!,companies.find(company=>company.id===402)!),[]);
-});
-
-test('METRO falls back to its delivery listing when the official source is restricted',async()=>{
-  const metro=companies.find(store=>store.id===METRO_ID)!;
-  const report=await searchMerchant(metro,AbortSignal.timeout(3000),async url=>{
-    if(url.includes('online.metro-cc.ru'))throw new SourceError('HTTP 403','restricted',url,403);
-    assert.equal(url,'https://getcashback.ru/promocodes/delivery.metro/');
-    return '<h1>Промокоды МЕТРО</h1><article><h3>Скидка 10% на доставку</h3><p>Промокод: METROTEST</p></article>';
-  });
-  assert.equal(report.codes[0]?.code,'METROTEST');assert.equal(report.codes[0]?.status,'found');
 });

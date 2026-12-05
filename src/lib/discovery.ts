@@ -76,6 +76,7 @@ export async function discoverIndexes(company:Company,domains:string[],budget:Di
     {name:'duckduckgo-html',url:'https://html.duckduckgo.com/html/?q='+encoded,hosts:['html.duckduckgo.com'],parse:parseIndexLinks},
     {name:'yahoo-html',url:'https://search.yahoo.com/search?p='+encoded,hosts:['search.yahoo.com','r.search.yahoo.com'],parse:parseIndexLinks},
   ];
+  // Independent providers run alongside Bing, rather than behind its success.
   const alternatives=Promise.all(providers.map(async provider=>{
     const response=await budget.read(provider.name,provider.url,provider.hosts,signal,read);
     if(response){const urls=provider.parse(response.text,provider.url,domains);response.result.found=urls.length;onFound(urls);}

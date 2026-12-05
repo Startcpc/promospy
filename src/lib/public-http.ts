@@ -116,11 +116,14 @@ export class PublicHttpClient {
       this.robots.set(origin,{rules,at:Date.now()});this.queue.delayHost(new URL(url).hostname,rules.delayMs);return rules;
     }catch(error){
       if(signal.aborted)throw signal.reason;
+      // RFC 9309 §2.3.1.3: an unavailable robots resource is not a ban on
+      // public documents. Timeouts, server errors and rate limits remain closed.
       if(error instanceof SourceError&&[400,401,403,404,405,410].includes(error.status??0)){
         const rules:RobotsRules={rules:[],delayMs:0,sitemaps:[]};
         if(this.robots.size>=64)this.robots.delete(this.robots.keys().next().value!);
         this.robots.set(origin,{rules,at:Date.now()});return rules;
       }
+      // A previously read policy is safer than assuming that a temporary failure grants access.
       if(cached&&Date.now()-cached.at<86400000)return cached.rules;
       throw new SourceError('Не удалось проверить правила robots.txt','robots',robotsUrl,error instanceof SourceError?error.status:undefined,Date.now()+60000,error instanceof SourceError?error.attempts:0);
     }

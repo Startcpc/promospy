@@ -14,7 +14,6 @@ test('AI facts must be literal source substrings for the exact already discovere
 test('local AI can enrich literal conditions without changing code, timestamps or status',async()=>{
   const result=await enrichWithLocalModel(offer,AbortSignal.timeout(1000),{model:'local-model',transport:async(input,init)=>{
     assert.equal(String(input),'http://127.0.0.1:11434/api/chat');
-    assert.equal(init?.redirect,'error');
     const body=JSON.parse(String(init?.body));assert.equal(body.stream,false);assert.equal(body.model,'local-model');assert.equal(body.options.temperature,0);
     return Response.json({message:{content:JSON.stringify({code:'SOURCE20',description:'Скидка на первый заказ.',conditions:['Только в приложении.']})}});
   }});

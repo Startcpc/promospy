@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+"""Local PromoSpy launcher: Python stdlib only, no GitHub/Git requirement."""
 import argparse
 import hashlib
 import json
@@ -24,6 +26,8 @@ PNPM_VERSION = '11.25.0'
 
 
 def configure_console():
+    # Redirected Windows output can default to cp1252, which cannot print the
+    # launcher's Russian messages. Console handles support Unicode directly.
     if platform.system() == 'Windows':
         for stream in (sys.stdout, sys.stderr):
             try:
@@ -70,6 +74,8 @@ def system_node():
 def download(url, destination):
     context = ssl.create_default_context(cafile=os.environ.get('SSL_CERT_FILE'))
     if platform.system() == 'Darwin' and not context.get_ca_certs():
+        # Some python.org Mac installs omit a CA bundle. Use macOS public roots
+        # rather than asking the user to install packages or disabling TLS.
         roots = subprocess.check_output(['/usr/bin/security', 'find-certificate', '-a', '-p',
                                          '/System/Library/Keychains/SystemRootCertificates.keychain'], text=True)
         context.load_verify_locations(cadata=roots)
@@ -135,6 +141,7 @@ def portable_node():
                         with source.extractfile(member) as data, output.open('wb') as dest:
                             shutil.copyfileobj(data, dest)
                         output.chmod(member.mode & 0o755)
+                    # No archive symlinks: npm is invoked through its actual JS file.
         if not node.is_file() or not npm_cli(node):
             raise RuntimeError('Не удалось распаковать Node.js и npm.')
         (RUNTIME / name / '.complete').touch()
@@ -230,6 +237,8 @@ def main():
     if not 1 <= args.port <= 65535:
         parser.error('Порт должен быть от 1 до 65535.')
     port = args.port
+    # Reserve the port before installing/building: a second launch must not
+    # overwrite the files used by an already running server.
     with socket.socket() as reservation:
         try:
             if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
@@ -247,7 +256,7 @@ def main():
         node, env = prepare_runtime(node,args.dev)
     env.update(PORT=str(port), HOSTNAME='127.0.0.1')
     url = f'http://localhost:{port}'
-    command = [node, ROOT / 'node_modules/next/dist/bin/next', 'dev', '--webpack', '-p', str(port), '-H', '127.0.0.1'] if args.dev else [node, ROOT / 'scripts/start.mjs']
+    command = [node, ROOT / 'node_modules/next/dist/bin/next', 'dev', '--webpack', '-p', str(port)] if args.dev else [node, ROOT / 'scripts/start.mjs']
     print(f'PromoSpy: {url}\nОстановить: Ctrl+C', flush=True)
     server = subprocess.Popen([str(part) for part in command], cwd=ROOT, env=env)
     def open_when_ready():

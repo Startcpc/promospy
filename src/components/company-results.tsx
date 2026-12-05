@@ -23,7 +23,7 @@ function sourceFailureMessage(source:{outcome?:string;httpStatus?:number;errorCo
 }
 
 const emptyState:MerchantSearchState={codes:[],status:'idle',lastScan:null,nextScan:null,error:null,log:[]};
-export function CompanyResults({ id, hosted = false }: { id: number; hosted?: boolean }) {
+export function CompanyResults({ id }: { id: number }) {
   const company = getCompanyById(id);
   const [state, setState] = useState<MerchantSearchState>(emptyState);
   const [requested, setRequested] = useState(false);
@@ -45,7 +45,6 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
     let timer: ReturnType<typeof setTimeout>;
     let sequence = 0;
     let pendingForce = false;
-    let hostedNext = 0;
     let activeRequest: ReturnType<typeof browserRequestSignal> | undefined;
     const sync = async (method: "GET" | "POST", force = false) => {
       setOffline(navigator.onLine === false);
@@ -54,15 +53,10 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
       setOffline(navigator.onLine === false);
       if(force)pendingForce=true;
       if(!canRequestFromPage())return;
-      if(hosted && method === "GET" && hostedNext) {
-        const remaining=hostedNext-performance.now();
-        if(remaining>0) { timer=setTimeout(()=>{void sync("POST");},remaining);return; }
-        method="POST";
-      }
       const request = ++sequence;
       activeRequest?.abort();activeRequest?.dispose();
       if (force) setRefreshing(true);
-      const bounded = browserRequestSignal(controller.signal, hosted && method === "POST" ? 35000 : 12000);
+      const bounded = browserRequestSignal(controller.signal, 12000);
       activeRequest=bounded;
       try {
         const response = await fetch(`/api/scan/${id}?fresh=1${force ? "&refresh=1" : ""}`, {
@@ -76,7 +70,6 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
         pendingForce=false;
         const remaining = data.nextScan == null ? null : data.nextScan - (data.serverTime ?? Date.now());
         const dueAt = remaining === null ? null : performance.now()+remaining;
-        if(hosted && dueAt!==null)hostedNext=dueAt;
         const delay = data.status === "running" || data.status === "queued" ? 750 : remaining !== null ? Math.max(1000, Math.min(30000, remaining)) : 30000;
         timer = setTimeout(() => {
           const due = (data.status === "failed" || data.status === "idle") && dueAt !== null && performance.now() >= dueAt;
@@ -95,8 +88,9 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
     const stopWatching = watchPageActivity(()=>{setNow(Date.now());void sync(pendingForce?"POST":"GET",pendingForce);},()=>{
       setOffline(navigator.onLine===false);clearTimeout(timer);sequence++;activeRequest?.abort();activeRequest?.dispose();activeRequest=undefined;setRefreshing(false);
     });
+    // Opening, prefetching and resuming the page cannot start the first search.
     return () => { stopWatching();controller.abort(); clearTimeout(timer); requestRef.current = null; };
-  }, [company, id, hosted]);
+  }, [company, id]);
   const refresh = () => { void requestRef.current?.(true); };
   if (!company) return <main className="p-8"><p>Компания не найдена</p><Link href="/">На главную</Link></main>;
   const busy = !error && !offline && (starting || state?.status === "running" || state?.status === "queued");
@@ -115,10 +109,10 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
   });
   return <><SiteHeader back /><main className="content-page" id="main">
     <header className="store-heading">
-      <div className="store-logo shop-mark" style={{backgroundColor:"#"+company.bgColor,color:"#"+company.color}}>{company.logo ? <BrandLogo src={company.logo} name={company.name}/> : <span aria-hidden="true">{company.mark}</span>}</div>
-      <div className="min-w-0"><span className="page-eyebrow">{company.category}</span><h1>Промокоды {company.name}</h1><a href={company.website} target="_blank" rel="noopener noreferrer">Сайт магазина <ArrowUpRight size={12} aria-hidden="true" /></a></div>
+      <div className="store-logo" style={{backgroundColor: `#${company.bgColor}`}}><BrandLogo key={company.logo} src={company.logo} name={company.name} accentColor={company.color} /></div>
+      <div className="min-w-0"><span className="page-eyebrow">Твои следующие находки</span><h1>Промокоды {company.name}</h1><a href={company.website} target="_blank" rel="noopener noreferrer">Сайт магазина <ArrowUpRight size={12} aria-hidden="true" /></a></div>
     </header>
-    <p className="page-intro">Нажми «Обновить», чтобы найти опубликованные коды и посмотреть условия.</p>
+    <p className="page-intro">Выбирай по условиям, копируй перед заказом, сохраняй на потом.</p>
     <section className="scan-panel" aria-live="polite">
       <div className="scan-top">
         <div className="scan-heading"><span className="scan-symbol"><Radar size={23} aria-hidden="true" /></span><div><p>{state.status === "queued" ? "Поиск начнётся автоматически…" : busy ? state.report?.phase === "sources" ? "Ищем на других сайтах…" : "Проверяем официальный сайт…" : "Поиск выгодных публикаций"}</p><small>{requested ? "Собираем то, что опубликовано в источниках" : "Начнём, когда будешь готов"}</small></div></div>
@@ -128,7 +122,7 @@ export function CompanyResults({ id, hosted = false }: { id: number; hosted?: bo
       {error && codes.length > 0 && <p role="status" className="mt-3 text-sm text-muted-foreground">Повторяем загрузку. Сохранённые предложения остаются на экране.</p>}
       {state.notice && codes.length > 0 && <p role="status" className="mt-3 text-sm text-muted-foreground">{state.notice}</p>}
       {state.report && <div className="scan-stats"><div><strong>{available.filter(code => effectiveStatus(code, now) !== "expired" && (code.startsAt === undefined || code.startsAt <= now)).length}</strong><span>без истёкшего срока</span></div><div><strong>{state.report.pagesRead}</strong><span>страниц прочитано</span></div><div><strong>{available.filter(code => effectiveStatus(code, now) === "official").length}</strong><span>официальных кодов</span></div></div>}
-      <p className="scan-note">После нажатия «Обновить» — автообновление каждые 5 минут, {hosted ? "пока страница открыта." : "пока сервер запущен."}</p>
+      <p className="scan-note">После нажатия «Обновить» — автообновление каждые 5 минут, пока сервер запущен.</p>
       {state && <details className="scan-details"><summary>Подробнее об обновлении</summary>
         <div className="diagnostic-body">
           <p>PromoSpy {APP_VERSION}</p>

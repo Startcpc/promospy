@@ -104,3 +104,6 @@ test('a semantic expiry time remains a machine-readable deadline',()=>{
  const html=card('Заказ от 1000 рублей').replace('</article>','<time itemprop="validThrough" datetime="2026-11-30">30 ноября 2026</time></article>');
  assert.equal(read(html)[0]?.expiresAt,Date.parse('2026-11-30T23:59:59.999+03:00'));
 });
+// Live pikabu pages publish the coupon record inside an application/json script
+// and name the store with its official service brand, not the short company
+// name. Before the alias fix these records were silently dropped.

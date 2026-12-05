@@ -1,3 +1,4 @@
+// Date-only values mean a Moscow calendar day, independently of server timezone.
 export function parsePromoDate(value: unknown, endOfDay = false): number | undefined {
   if (typeof value === "number" || (typeof value === "string" && /^\d{10}(?:\d{3})?$/.test(value))) {
     const raw = Number(value);

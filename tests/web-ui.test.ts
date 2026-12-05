@@ -54,30 +54,11 @@ test('home makes no scans; native links and favorites work without keys or carts
   assert.ok(!initialHtml.includes('SAVE10'));assert.ok(!initialHtml.includes('promokodus.com'));
   const errors:string[]=[],api:string[]=[];page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.url().includes('/api/scan/'))api.push(request.url());});
   await page.goto(base,{waitUntil:'networkidle'});assert.equal(api.length,0);assert.equal(await page.locator('article').count(),0);
-  await page.getByRole('button',{name:'Приостановить анимацию',exact:true}).click();
-  assert.equal(await page.getByRole('button',{name:'Включить анимацию',exact:true}).getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('.cover-burger').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
-  await page.getByRole('button',{name:'Включить анимацию',exact:true}).press('Enter');
-  assert.equal(await page.locator('.cover-burger').evaluate(el=>getComputedStyle(el).animationPlayState),'running');
-  const reduced=await browser.newContext({reducedMotion:'reduce'}),reducedPage=await reduced.newPage();
-  await reducedPage.goto(base,{waitUntil:'networkidle'});
-  assert.equal(await reducedPage.locator('.cover-burger').evaluate(el=>getComputedStyle(el).animationName),'none');
-  assert.equal(await reducedPage.getByRole('button',{name:'Приостановить анимацию',exact:true}).isVisible(),false);
-  assert.equal(await reducedPage.locator('.citrus-frame').evaluate(el=>getComputedStyle(el).animationName),'none');
-  await reduced.close();
+  await page.getByRole('heading',{name:'PromoSpy',exact:true}).waitFor();
   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'/favicon.svg');
   assert.equal((await fetch(base+'/favicon.svg')).status,200);
-  const storeSearch=page.getByRole('searchbox',{name:'Поиск магазинов'});
-  const shops=page.locator('a[href^="/company/"]');
-  assert.equal(await shops.count(),11);
-  await page.getByRole('button',{name:'Рестораны',exact:true}).click();assert.equal(await shops.count(),6);
-  await storeSearch.fill('бургер кинг');assert.equal(await shops.count(),1);assert.match(await shops.first().innerText(),/Burger King/);
-  await storeSearch.fill('неизвестный');await page.getByRole('heading',{name:'Магазины не найдены'}).waitFor();
-  await page.getByRole('button',{name:'Сбросить фильтры'}).click();assert.equal(await shops.count(),11);
-  for(const [id,name] of [[401,'Burger King'],[402,'Вкусно — и точка'],[403,'ROSTIC’S'],[404,'Пятёрочка'],[405,'Яндекс Еда']] as const) {
-    assert.equal((await fetch(base+'/api/scan/'+id)).status,200);
-    assert.equal(await page.getByRole('link',{name:'Промокоды '+name,exact:true}).getAttribute('href'),'/company/'+id);
-  }
+  assert.equal(await page.getByLabel('Поиск магазинов',{exact:true}).count(),1);
+  assert.equal(await page.locator('.catalog-card').count(),6);
   const emptyCard = page.locator('a[href="/company/201"]');
   await emptyCard.getByText('Актуальных промокодов нет', {exact: true}).waitFor();
   const failedCard = page.locator('a[href="/company/209"]');
@@ -85,9 +66,10 @@ test('home makes no scans; native links and favorites work without keys or carts
   assert.equal(await failedCard.locator('time').getAttribute('datetime'), new Date(at).toISOString());
   await page.locator('a[href="/company/211"]').getByText('Ещё не проверяли', {exact: true}).waitFor();
   await page.getByLabel('Поиск магазинов').fill('магнит');
-  assert.equal(await shops.count(),1);
+  assert.equal(await page.locator('.catalog-card').count(),1);
   assert.equal(await page.locator('a[href="/company/201"]').count(),1);
   await page.getByLabel('Поиск магазинов').fill('');
+  assert.equal(await page.getByText(/Ozon|Wildberries|Burger King/).count(),0);
   for(const width of [320,768,1440]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`Overflow at ${width}px`);}
   for(const id of [5,102,202,203,204,205,206,207,208,301,302,999]){
    for(const method of ['GET','POST'])assert.equal((await fetch(base+'/api/scan/'+id,{method})).status,404);
@@ -109,6 +91,7 @@ test('home makes no scans; native links and favorites work without keys or carts
   await page.getByRole('button',{name:'Сохранить SAVE10',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Обновить',exact:true}).isEnabled(),true);
   assert.equal(await page.getByText(/Повтор через/).count(),0);
+  // Sorting uses explicit source amounts/dates; missing values come last.
   await page.route('**/api/scan/54*', route => route.fulfill({json:{...scanReply,codes:[
     {...code,id:'54:LATER20',code:'LATER20',status:'official',minOrder:2000,expiresAt:Date.now()+86400000*5},
     {...code,id:'54:SOON10',code:'SOON10',minOrder:1000,expiresAt:Date.now()+86400000},
@@ -144,6 +127,7 @@ test('home makes no scans; native links and favorites work without keys or carts
   await page.getByRole('button',{name:'Условия SAVE10',exact:true}).click();assert.match(await page.locator('article').innerText(),/Первый заказ/);
   await page.setViewportSize({width:320,height:740});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.getByRole('button',{name:'Удалить из избранного SAVE10',exact:true}).click();await page.getByText('Пока нет сохранённых кодов',{exact:true}).waitFor();
+  // Opening or reloading a merchant stays empty; only a click starts a search.
   let posts=0;
   await page.route('**/api/scan/54*',route=>{
    if(route.request().method()==='POST')posts++;
@@ -154,9 +138,10 @@ test('home makes no scans; native links and favorites work without keys or carts
   await page.getByRole('button',{name:'Обновить',exact:true}).click();assert.equal(posts,2);
   await page.reload({waitUntil:'networkidle'});assert.equal(posts,2);assert.equal(await page.locator('article').count(),0);assert.equal(await page.getByText(/Результаты получены:/).count(),0);
   assert.deepEqual(errors,[]);
+  // Bundled logos paint with JavaScript disabled, without letter placeholders.
   const native=await browser.newContext({javaScriptEnabled:false});const nativePage=await native.newPage();
   await nativePage.goto(base,{waitUntil:'networkidle'});
-  const logos=nativePage.locator('img[src^="/logos/"]');assert.equal(await logos.count(),11);
+  const logos=nativePage.locator('img[src^="/logos/"]');assert.equal(await logos.count(),6);
   assert.ok(await logos.evaluateAll(images=>images.every(img=>(img as HTMLImageElement).naturalWidth>0&&getComputedStyle(img).opacity==='1')));await native.close();
   const blocked=await browser.newContext();await blocked.addInitScript(()=>{const original=Storage.prototype.setItem;Object.defineProperty(window,'restorePromoStorage',{value:()=>{Storage.prototype.setItem=original;}});Storage.prototype.setItem=()=>{throw Error('storage disabled');};});
   const blockedPage=await blocked.newPage();await blocked.route('**/api/scan/54*',route=>route.fulfill({json:scanReply}));await blockedPage.goto(base+'/company/54',{waitUntil:'networkidle'});await startSearch(blockedPage);
@@ -176,6 +161,7 @@ test('home makes no scans; native links and favorites work without keys or carts
   await secondTab.evaluate(()=>localStorage.setItem('promospy:saved-promos:vkusvill:v2','[]'));
   await blockedPage.getByText('Пока нет сохранённых кодов',{exact:true}).waitFor();
   await secondTab.close();
+  // Unicode IDs must not produce an oversized GET URL.
   const migration=await browser.newContext();const migrationPage=await migration.newPage();await migrationPage.goto(base);
   const legacy=JSON.stringify([{id:'54:SAVE10',companyId:54,code:'SAVE10',savedAt:100},{id:'201:OLD',companyId:201,code:'OLD',savedAt:100}]);
   await migrationPage.evaluate(raw=>localStorage.setItem('promospy:saved-promos:v1',raw),legacy);
@@ -206,6 +192,7 @@ test('home makes no scans; native links and favorites work without keys or carts
   await batchPage.getByRole('button',{name:'Обновить данные',exact:true}).waitFor({state:'visible'});
   for(let i=0;i<100&&await batchPage.getByRole('button',{name:'Обновить данные',exact:true}).isDisabled();i++)await new Promise(resolve=>setTimeout(resolve,25));
   assert.ok(lookups.length>1);assert.ok(lookups.every(url=>url.length<2150));assert.equal(await batchPage.locator('article').count(),100);
+  // One failed batch must cancel peers rather than leave requests hanging.
   let requests=0,cancelled=0,release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
   batchPage.on('requestfailed',request=>{if(request.url().includes('/api/promocodes/saved?'))cancelled++;});
@@ -317,6 +304,7 @@ test('open merchant renews an expired cache and retries a failed manual refresh 
   await page.getByRole('button',{name:'Обновить',exact:true}).click();await page.getByText('Temporary API failure',{exact:false}).waitFor({state:'attached'});
   await page.clock.fastForward(3100);await page.waitForTimeout(100);
   assert.equal(attempts,2);assert.ok(retryUrls.every(url=>new URL(url).searchParams.get('refresh')==='1'));
+  // A wrong wall clock must not turn a five-minute TTL into a POST loop.
   await page.unroute('**/api/scan/54*');posts=0;
   const serverTime=Date.now();
   await page.route('**/api/scan/54*',route=>{

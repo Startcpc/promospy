@@ -1,2 +1,3 @@
 import { NextResponse } from 'next/server';
-export async function GET(){return NextResponse.json({error:'Откройте страницу магазина для поиска промокодов.'},{status:410});}
+// Search is scoped to each merchant page.
+export async function GET(){return NextResponse.json({error:'Выберите магазин и откройте его страницу для поиска промокодов.'},{status:410});}

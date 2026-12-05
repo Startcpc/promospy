@@ -1,3 +1,6 @@
+/** Browser Origin is checked against the request authority or an explicit public URL.
+ * Never accept an arbitrary forwarded-host header as an allowlist entry.
+ */
 export function allowedRequestOrigin(origin: string | null, requestUrl: string, host: string | null, publicOrigin?: string): boolean {
   if (origin === null) return true;
   try {

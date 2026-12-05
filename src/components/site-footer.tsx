@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Radar } from "lucide-react";
+import { Radar, ArrowUpRight } from "lucide-react";
 
 export function SiteFooter() {
-  return <footer className="site-footer"><div className="footer-inner"><span className="footer-brand"><Radar size={19} aria-hidden="true"/> PromoSpy</span><p>Условия применения промокода проверяет магазин при заказе.</p><Link href="/#catalog">Каталог магазинов</Link></div></footer>;
+  return <footer className="site-footer"><div className="footer-inner"><span className="footer-brand"><Radar size={18} aria-hidden="true" /> PromoSpy</span><p>Промокоды магазинов, условия и источники.</p><Link href="/">Каталог магазинов <ArrowUpRight size={14} aria-hidden="true" /></Link></div><p className="footer-note">Публикация промокода не гарантирует применение в корзине.</p></footer>;
 }

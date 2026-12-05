@@ -5,8 +5,7 @@ import type { LookupFunction } from 'node:net';
 import type { Dispatcher } from 'undici';
 import { validSourceUrl } from './promo-validation';
 const {Agent,EnvHttpProxyAgent} = createRequire(import.meta.url)('undici') as typeof import('undici');
-export { sourceHost } from './source-host';
-import { sourceHost } from './source-host';
+export const sourceHost = (value: string) => new URL(value).hostname.toLowerCase().replace(/^www\./,'');
 export function safeSource(value: string, domains: readonly string[]): boolean {
   try {
     const url = new URL(value);
@@ -25,6 +24,7 @@ export function publicAddress(address: string): boolean {
   }
   if (isIP(address) !== 6) return false;
   const value=address.toLowerCase(),first=parseInt(value.split(':')[0],16);
+  // Global unicast only; exclude documentation and transition/tunnel prefixes.
   return first>=0x2000&&first<=0x3fff&&!/^2001:(?:0*:|0*db8:|0*1[0-9a-f]:|0*2[0-9a-f]:)|^2002:/i.test(value);
 }
 export function routedThroughProxy(value: string, env: Record<string,string|undefined> = process.env) {
@@ -38,6 +38,7 @@ export function routedThroughProxy(value: string, env: Record<string,string|unde
 }
 export type AddressRecord={address:string;family:number};
 export function pinnedLookup(hostname: string, records: AddressRecord[]): LookupFunction {
+  // The connection uses this immutable answer, rather than resolving again after validation.
   return ((name: string, options: {all?:boolean;family?:number}, callback: (...args: unknown[])=>void)=>{
     if(name.toLowerCase()!==hostname.toLowerCase())return callback(new Error('Имя соединения изменилось'));
     const selected=records.filter(record=>!options.family||record.family===options.family);
@@ -56,6 +57,8 @@ export async function resolvePublic(hostname: string, signal: AbortSignal, resol
   return records;
 }
 const agents=new Map<string,{agent:Dispatcher;at:number}>();
+/** Opt-in IPv4 DNS transport for networks using synthetic DNS addresses.
+ * The original hostname, public-address validation and pinned TLS connection remain mandatory. */
 export async function resolvePublicDoh(hostname:string,signal:AbortSignal,transport:typeof fetch=fetch):Promise<AddressRecord[]>{
   signal.throwIfAborted();
   const target=new URL('https://dns.google/resolve');

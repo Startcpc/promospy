@@ -50,6 +50,8 @@ export async function searchState(id: number, freshOnly = false): Promise<Mercha
   for(let attempt=0;attempt<5;attempt++){
     const revision=revisions.get(id)??0;
     const result=await cached(id),interrupted=await marker(id);
+    // A job may finish while the old cache is being read. Its idle status must
+    // never be paired with that pre-refresh snapshot.
     if(revision!==(revisions.get(id)??0))continue;
     const job=jobs.get(id);
     const failure:Failure|undefined=failures.get(id)??(interrupted?.retry?{message:'Предыдущий поиск не завершился',retry:interrupted.retry}:undefined);
@@ -68,6 +70,7 @@ export async function searchState(id: number, freshOnly = false): Promise<Mercha
   throw new Error('Состояние поиска меняется. Повторите запрос.');
 }
 function resultCodes(id: number, report: SearchReport, previous: PromoCode[]) {
+  // A failed source cannot erase its last known offers or renew their confirmation.
   const refreshed = new Set((report.parsedUrls ?? report.visited).map(sourceIdentity));
   const retained = previous.filter(code => code.companyId === id).flatMap(code => {
     const sources = code.sources.filter(source => !refreshed.has(sourceIdentity(source.url)));
@@ -102,6 +105,8 @@ async function persist(id: number, report: SearchReport) {
   if (Buffer.byteLength(data,'utf8') > MAX_CACHE_BYTES) throw new Error('Результат превышает размер кеша');
   try {
     await writeFile(temporary,data,{mode:0o600});
+    // Windows can briefly lock the destination while a concurrent status read closes it.
+    // Keep the old cache intact and retry the atomic replacement, never unlink it.
     for(let attempt=0;;attempt++){
       try{await rename(temporary,destination);break;}
       catch(error){
@@ -180,6 +185,7 @@ export async function searchHealth() {
   try { await writeFile(probe,'ok',{mode:0o600}); } finally {await rm(probe,{force:true});}
 }
 
+/** Called synchronously before Next.js closes the HTTP server. */
 export function checkpointSearches(){
   runtime.stopping=true;
   for(const timer of runtime.refreshTimers.values())clearTimeout(timer);

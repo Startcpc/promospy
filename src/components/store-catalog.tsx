@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
-import { companies } from "@/lib/companies";
-import { merchantAliases, normalizeMerchantName } from "@/lib/merchant-aliases";
-
+import { ArrowUpRight, Search } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
+import type { Company } from "@/lib/companies";
 import type { CatalogStatus } from "@/lib/catalog-status";
 import { browserRequestSignal } from "@/lib/browser-request";
 import { canRequestFromPage, watchPageActivity } from "@/lib/page-activity";
@@ -23,7 +23,7 @@ const statusLabels: Record<CatalogStatus["state"], string> = {
 const scanTime = new Intl.DateTimeFormat("ru-RU", {
   dateStyle: "short", timeStyle: "short", timeZone: "Europe/Moscow",
 });
-
+const plural = new Intl.PluralRules("ru");
 
 function StoreStatus({ status, loading }: {status?: CatalogStatus; loading: boolean}) {
   return <div className="catalog-status" data-state={status?.state}>
@@ -34,12 +34,8 @@ function StoreStatus({ status, loading }: {status?: CatalogStatus; loading: bool
   </div>;
 }
 
-
-const categories = ["Все", "Продукты", "Рестораны", "Доставка"];
-
-export function StoreCatalog() {
+export function StoreCatalog({ companies }: { companies: Company[] }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Все");
   const [statuses, setStatuses] = useState<Record<number, CatalogStatus> | null>(null);
   useEffect(() => {
     let active: AbortController | undefined;
@@ -73,21 +69,15 @@ export function StoreCatalog() {
     void load();
     return () => { stopWatching(); pause(); };
   }, []);
-  const words = query.trim().split(/\s+/).map(normalizeMerchantName).filter(Boolean);
-  const visible = companies.filter(company => {
-    const terms = [company.name, company.category, company.description, ...merchantAliases[company.id]].map(normalizeMerchantName);
-    return (category === "Все" || category === company.category) && words.every(word => terms.some(term => term.includes(word)));
-  });
-  return <section id="catalog" className="store-catalog" aria-labelledby="catalog-title">
-    <div className="catalog-toolbar"><h2 id="catalog-title">Каталог магазинов</h2>
-      <label className="catalog-input"><Search size={18} aria-hidden="true"/><input aria-label="Поиск магазинов" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Название или кухня" /></label>
-    </div>
-    <div className="catalog-tabs" role="group" aria-label="Категории">{categories.map(item=><button type="button" key={item} aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}</div>
-    <div className="shop-grid">{visible.map(company=><Link key={company.id} href={`/company/${company.id}`} prefetch={false} className="shop-tile" aria-label={`Промокоды ${company.name}`}>
-      <span className="shop-mark" style={{backgroundColor:"#"+company.bgColor,color:"#"+company.color}} aria-hidden="true">{company.logo ? <img src={company.logo} alt="" width="57" height="48"/> : company.mark}</span>
-      <div className="shop-text"><strong>{company.name}</strong><small>{company.description}</small><StoreStatus status={statuses?.[company.id]} loading={statuses===null}/></div>
-    </Link>)}</div>
-    <span className="sr-only" role="status">Магазинов найдено {visible.length}</span>
-    {!visible.length && <div className="catalog-empty"><h3>Магазины не найдены</h3><button type="button" onClick={()=>{setQuery("");setCategory("Все");}}><X size={15}/> Сбросить фильтры</button></div>}
+  const visible = companies.filter(company => company.name.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")));
+  const count = plural.select(companies.length);
+  return <section className="catalog-section" aria-labelledby="catalog-title">
+    <div className="catalog-heading"><div><p className="catalog-kicker">КАТАЛОГ</p><h2 id="catalog-title">Магазины</h2></div><span>{companies.length} {count === "one" ? "магазин" : count === "few" ? "магазина" : "магазинов"}</span></div>
+    <label className="catalog-search"><Search size={21} aria-hidden="true" /><span className="sr-only">Поиск магазинов</span><input aria-label="Поиск магазинов" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Найти магазин" /></label>
+    {visible.length ? <div className="catalog-grid">{visible.map(company => <Link key={company.id} href={`/company/${company.id}`} className="catalog-card" style={{"--store-color": `#${company.color}`} as CSSProperties}>
+      <div className="catalog-logo" style={{backgroundColor: `#${company.bgColor}`}}><BrandLogo src={company.logo} name={company.name} /></div>
+      <StoreStatus status={statuses?.[company.id]} loading={statuses === null} />
+      <div className="catalog-card-copy"><h3>{company.name}</h3><span>Смотреть промокоды <ArrowUpRight size={16} aria-hidden="true" /></span></div>
+    </Link>)}</div> : <p className="catalog-empty">Такого магазина пока нет в каталоге.</p>}
   </section>;
 }

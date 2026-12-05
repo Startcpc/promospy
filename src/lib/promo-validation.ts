@@ -9,6 +9,7 @@ export function validSourceUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 2048) return false;
   try { const url = new URL(value);return url.protocol === 'https:' && !url.username && !url.password && !url.hostname.startsWith('[') && !/^(?:\d+\.){3}\d+$/.test(url.hostname) && !/(?:^|\.)localhost(?:\.localdomain)?$/.test(url.hostname); } catch {return false;}
 }
+/** Disk caches may have been interrupted, edited, or written by an older build. */
 export function validPromo(value: unknown, companyId: number): value is PromoCode {
   if (!record(value) || value.companyId !== companyId || typeof value.code !== 'string' || !validMerchantCouponToken(value.code, companyId)
     || !(value.id === `${companyId}:${value.code}` || typeof value.id === "string" && value.id.startsWith(`${companyId}:${value.code}:`) && /^[a-f0-9]{24}$/.test(value.id.slice(`${companyId}:${value.code}:`.length))) || typeof value.description !== 'string' || value.description.length > 1500
@@ -59,6 +60,7 @@ export function validReport(value: unknown): value is SearchReport {
   return true;
 }
 
+/** Tracking fragments and slash redirects must not consume separate source slots. */
 export function sourceIdentity(value: string) {
   try {
     const url = new URL(value); url.hash = ''; url.hostname = url.hostname.replace(/^www\./,'');

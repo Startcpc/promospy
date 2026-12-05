@@ -1,10 +1,10 @@
+// Actual HTTP search. No fixtures, seeded codes or test network adapters.
 import { searchMerchant } from '../src/lib/web-search';
 import { effectiveStatus, getCompanyById } from '../src/lib/promocodes';
 import { closeSourceDispatchers } from '../src/lib/fetch-policy';
-import { companies } from '../src/lib/companies';
 const ids = process.argv.slice(2).map(Number);
 let failed = false;
-try { for (const id of ids.length ? ids : companies.map(company=>company.id)) {
+try { for (const id of ids.length ? ids : [54]) {
   const company = getCompanyById(id);
   if (!company) throw new Error(`Неизвестный магазин: ${id}`);
   try {

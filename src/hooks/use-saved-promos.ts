@@ -15,7 +15,7 @@ function snapshot() {
   try {
     const raw = window.localStorage.getItem(SAVED_PROMOS_KEY) ?? window.localStorage.getItem(LEGACY_SAVED_PROMOS_KEY);
     if (raw !== cachedRaw) { cachedRaw = raw; cached = recoverSavedPromos(raw, cached); }
-  } catch {}
+  } catch { /* Reading storage may be disabled; rendering should still work. */ }
   return cached;
 }
 function subscribe(listener: () => void) {

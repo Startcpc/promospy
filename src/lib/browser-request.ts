@@ -1,3 +1,4 @@
+/** Keep cancellation working in browsers without AbortSignal.any/timeout. */
 export function browserRequestSignal(parent: AbortSignal, timeoutMs: number) {
   const controller = new AbortController();
   const abort = () => controller.abort();
